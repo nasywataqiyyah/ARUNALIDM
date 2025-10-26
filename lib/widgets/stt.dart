@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../second_page.dart';
-import 'four_page.dart';
+import '../features/home/index.dart';
 
 class STT extends StatefulWidget {
   const STT({super.key});
@@ -208,7 +208,7 @@ class _STTState extends State<STT> {
               Navigator.pushReplacement(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => FourPage(firstName: username),
+                  builder: (context) => HomePage(firstName: username),
                 ),
               );
             },
