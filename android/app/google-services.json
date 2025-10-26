@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "645611373483",
+    "project_id": "aruna-2b3bb",
+    "storage_bucket": "aruna-2b3bb.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:645611373483:android:799ea367063ea5b18588ee",
+        "android_client_info": {
+          "package_name": "com.example.aruna"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD9HCVaaharQuwRKanBpnute1KYJviKQwY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

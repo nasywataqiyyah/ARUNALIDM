@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../widgets/four_page.dart'; // Pastikan path ini benar
+import '../features/home/index.dart'; // Pastikan path ini benar
 
 class ThirdPage extends StatefulWidget {
   final String firstName;
@@ -100,7 +100,7 @@ class _ThirdPageState extends State<ThirdPage> {
                         Navigator.pushReplacement(
                           context,
                           MaterialPageRoute(
-                            builder: (context) => FourPage(firstName: name),
+                            builder: (context) => HomePage(firstName: name),
                           ),
                         );
                       } else {
