@@ -185,7 +185,7 @@ class _SpeechToTextPageState extends State<SpeechToTextPage> {
   Widget _buildStatusText() {
     return Text(
       _listening
-          ? 'Sedang merekam... ketuk lagi untuk berhenti'
+          ? 'Sedang merekam...\nketuk lagi untuk berhenti'
           : 'Ketuk untuk mulai berbicara',
       style: const TextStyle(
         color: Colors.black,
@@ -305,7 +305,12 @@ class _SpeechToTextPageState extends State<SpeechToTextPage> {
               _recordDuration = Duration.zero;
               _startTime = null;
             } catch (_) {}
-            setState(() {});
+            setState(() {
+              _transcribedText = '';
+              _lastRecordingPath = null;
+              _recordDuration = Duration.zero;
+              _startTime = null;
+            });
           },
           child: const Text('Batal', style: TextStyle(color: Colors.black)),
         ),

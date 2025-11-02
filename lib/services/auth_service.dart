@@ -28,6 +28,9 @@ class AuthService {
     required String dateOfBirth,
     required String email,
     required String password,
+    required String role,
+    String? schoolId,
+    String? classId,
     bool sendEmailVerification = false,
   }) async {
     final String normalizedFirstName = firstName.trim();
@@ -68,6 +71,9 @@ class AuthService {
       'date_of_birth': dateOfBirth.trim(),
       'email': normalizedEmail,
       'uid': user.uid,
+      'role': role,
+      'school_id': schoolId,
+      'class_id': classId,
       'updated_at': FieldValue.serverTimestamp(),
     };
     if (existing.exists) {

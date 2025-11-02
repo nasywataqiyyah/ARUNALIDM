@@ -2,6 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../../services/school_service.dart';
+
 // No shared header here; using a custom app bar per spec
 
 class UpdateAccountPage extends StatefulWidget {
@@ -17,6 +19,16 @@ class _UpdateAccountPageState extends State<UpdateAccountPage> {
   final _emailController = TextEditingController();
   final _dateOfBirthController = TextEditingController();
   final _phoneController = TextEditingController();
+  // View-only fields
+  final _roleViewController = TextEditingController();
+  final _schoolNameViewController = TextEditingController();
+  final _classNameViewController = TextEditingController();
+
+  final SchoolService _schoolService = SchoolService();
+
+  String _role = '';
+  String? _schoolId;
+  String? _selectedClassId;
 
   bool _loading = false;
   String? _error;
@@ -47,8 +59,67 @@ class _UpdateAccountPageState extends State<UpdateAccountPage> {
           _dateOfBirthController.text = dob;
           _selectedDob = DateTime.parse(dob);
         }
+
+        // View-only: role, school name, class name
+        final String role = (data['role'] as String?)?.trim() ?? '';
+        _role = role;
+        _roleViewController.text = _roleLabel(role);
+
+        final String? schoolId = (data['school_id'] as String?)?.trim();
+        _schoolId = (schoolId != null && schoolId.isNotEmpty) ? schoolId : null;
+        if (schoolId != null && schoolId.isNotEmpty) {
+          try {
+            final schoolDoc = await FirebaseFirestore.instance
+                .collection('schools')
+                .doc(schoolId)
+                .get();
+            final Map<String, dynamic>? sData = schoolDoc.data();
+            final String sName = (sData?['name'] as String?)?.trim() ?? '';
+            _schoolNameViewController.text = sName.isEmpty ? '-' : sName;
+          } catch (_) {
+            _schoolNameViewController.text = '-';
+          }
+        } else {
+          _schoolNameViewController.text = '-';
+        }
+
+        final String? classId = (data['class_id'] as String?)?.trim();
+        _selectedClassId = (classId != null && classId.isNotEmpty)
+            ? classId
+            : null;
+        if (classId != null && classId.isNotEmpty) {
+          try {
+            final classDoc = await FirebaseFirestore.instance
+                .collection('classes')
+                .doc(classId)
+                .get();
+            final Map<String, dynamic>? cData = classDoc.data();
+            final String cName = (cData?['name'] as String?)?.trim() ?? '';
+            _classNameViewController.text = cName.isEmpty ? '-' : cName;
+          } catch (_) {
+            _classNameViewController.text = '-';
+          }
+        } else {
+          _classNameViewController.text = '-';
+        }
       }
+      if (mounted) setState(() {});
     } catch (_) {}
+  }
+
+  String _roleLabel(String role) {
+    switch (role) {
+      case 'student':
+        return 'Siswa';
+      case 'teacher':
+        return 'Guru';
+      case 'admin':
+        return 'Admin';
+      case 'root':
+        return 'Sudo';
+      default:
+        return role.isEmpty ? '-' : role;
+    }
   }
 
   String _formatDate(DateTime date) {
@@ -103,6 +174,7 @@ class _UpdateAccountPageState extends State<UpdateAccountPage> {
         'phone': _phoneController.text.trim().isEmpty
             ? null
             : _phoneController.text.trim(),
+        'class_id': _role == 'student' ? _selectedClassId : null,
         'updated_at': FieldValue.serverTimestamp(),
       };
       updates.removeWhere(
@@ -185,6 +257,7 @@ class _UpdateAccountPageState extends State<UpdateAccountPage> {
             TextField(
               controller: _emailController,
               readOnly: true,
+              enabled: false,
               decoration: InputDecoration(
                 labelText: 'Email',
                 filled: true,
@@ -195,6 +268,133 @@ class _UpdateAccountPageState extends State<UpdateAccountPage> {
                 ),
               ),
             ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _roleViewController,
+              readOnly: true,
+              enabled: false,
+              decoration: InputDecoration(
+                labelText: 'Peran',
+                filled: true,
+                fillColor: const Color(0xFF6EC1E4),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _schoolNameViewController,
+              readOnly: true,
+              enabled: false,
+              decoration: InputDecoration(
+                labelText: 'Sekolah',
+                filled: true,
+                fillColor: const Color(0xFF6EC1E4),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            if (_role == 'student')
+              (_schoolId == null || _schoolId!.isEmpty)
+                  ? DropdownButtonFormField<String>(
+                      initialValue: null,
+                      decoration: InputDecoration(
+                        labelText: 'Kelas',
+                        filled: true,
+                        fillColor: const Color(0xFF6EC1E4),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
+                      hint: const Text('Tidak ada sekolah terpilih'),
+                      isExpanded: true,
+                      items: const <DropdownMenuItem<String>>[],
+                      onChanged: null,
+                    )
+                  : StreamBuilder<List<SchoolClass>>(
+                      stream: _schoolService.watchClasses(schoolId: _schoolId),
+                      builder:
+                          (
+                            BuildContext context,
+                            AsyncSnapshot<List<SchoolClass>> snapshot,
+                          ) {
+                            final bool loading =
+                                snapshot.connectionState ==
+                                ConnectionState.waiting;
+                            final List<SchoolClass> classes =
+                                snapshot.data ?? const <SchoolClass>[];
+                            final bool hasSelectedInList = classes.any(
+                              (SchoolClass c) => c.id == _selectedClassId,
+                            );
+                            final String? effectiveValue = hasSelectedInList
+                                ? _selectedClassId
+                                : null;
+                            return DropdownButtonFormField<String>(
+                              initialValue: effectiveValue,
+                              decoration: InputDecoration(
+                                labelText: 'Kelas',
+                                filled: true,
+                                fillColor: const Color(0xFF6EC1E4),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: BorderSide.none,
+                                ),
+                              ),
+                              hint: const Text('Pilih kelas'),
+                              isExpanded: true,
+                              items: classes
+                                  .map(
+                                    (SchoolClass c) => DropdownMenuItem<String>(
+                                      value: c.id,
+                                      child: Text(c.name),
+                                    ),
+                                  )
+                                  .toList(),
+                              onChanged: (loading || classes.isEmpty)
+                                  ? null
+                                  : (String? value) {
+                                      setState(() {
+                                        _selectedClassId = value;
+                                        // Update view-only controller for non-student view consistency later
+                                        final SchoolClass selected = classes
+                                            .firstWhere(
+                                              (SchoolClass c) => c.id == value,
+                                              orElse: () => const SchoolClass(
+                                                id: '',
+                                                schoolId: '',
+                                                name: '',
+                                              ),
+                                            );
+                                        _classNameViewController.text =
+                                            (selected.name).isEmpty
+                                            ? '-'
+                                            : selected.name;
+                                      });
+                                    },
+                            );
+                          },
+                    )
+            else
+              TextField(
+                controller: _classNameViewController,
+                readOnly: true,
+                enabled: false,
+                decoration: InputDecoration(
+                  labelText: 'Kelas',
+                  filled: true,
+                  fillColor: const Color(0xFF6EC1E4),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
             const SizedBox(height: 12),
             TextField(
               controller: _dateOfBirthController,

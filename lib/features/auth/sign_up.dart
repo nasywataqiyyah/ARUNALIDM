@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../../services/auth_service.dart';
+import '../../services/school_service.dart';
 
 class SignUpPage extends StatefulWidget {
   const SignUpPage({super.key});
@@ -17,10 +18,16 @@ class _SignUpPageState extends State<SignUpPage> {
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   final AuthService _authService = AuthService();
+  final SchoolService _schoolService = SchoolService();
   bool _loading = false;
   String? _error;
   DateTime? _selectedDob;
   bool _obscurePassword = true;
+  String _selectedRole = 'student';
+  String? _selectedSchoolId;
+  String? _selectedClassId;
+
+  static const List<String> _roleOptions = <String>['student', 'teacher'];
 
   String _formatDate(DateTime date) {
     String two(int v) => v < 10 ? '0$v' : '$v';
@@ -74,12 +81,25 @@ class _SignUpPageState extends State<SignUpPage> {
         return;
       }
 
+      if (_selectedSchoolId == null) {
+        setState(() => _error = 'Please select your school');
+        return;
+      }
+
+      if (_selectedRole == 'student' && _selectedClassId == null) {
+        setState(() => _error = 'Please select your class detail');
+        return;
+      }
+
       await _authService.signUp(
         firstName: _firstNameController.text,
         lastName: _lastNameController.text,
         dateOfBirth: _dateOfBirthController.text,
         email: _emailController.text,
         password: _passwordController.text,
+        role: _selectedRole,
+        schoolId: _selectedSchoolId,
+        classId: _selectedRole == 'student' ? _selectedClassId : null,
       );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -158,6 +178,150 @@ class _SignUpPageState extends State<SignUpPage> {
               ),
               onTap: _pickDateOfBirth,
             ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              initialValue: _selectedRole,
+              decoration: InputDecoration(
+                labelText: 'Peran',
+                filled: true,
+                fillColor: const Color(0xFF6EC1E4),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+              isExpanded: true,
+              items: _roleOptions.map((String value) {
+                return DropdownMenuItem<String>(
+                  value: value,
+                  child: Text(value == 'student' ? 'Siswa' : 'Guru'),
+                );
+              }).toList(),
+              onChanged: (String? value) {
+                setState(() {
+                  _selectedRole = value ?? 'student';
+                });
+              },
+            ),
+            const SizedBox(height: 12),
+            StreamBuilder<List<School>>(
+              stream: _schoolService.watchSchools(),
+              builder:
+                  (BuildContext context, AsyncSnapshot<List<School>> snapshot) {
+                    final bool loading =
+                        snapshot.connectionState == ConnectionState.waiting;
+                    final List<School> schools =
+                        snapshot.data ?? const <School>[];
+                    final bool hasSelectedInList = schools.any(
+                      (School s) => s.id == _selectedSchoolId,
+                    );
+                    final String? effectiveValue = hasSelectedInList
+                        ? _selectedSchoolId
+                        : null;
+                    return DropdownButtonFormField<String>(
+                      initialValue: effectiveValue,
+                      decoration: InputDecoration(
+                        labelText: 'Sekolah',
+                        filled: true,
+                        fillColor: const Color(0xFF6EC1E4),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
+                      hint: const Text('Pilih sekolah'),
+                      isExpanded: true,
+                      items: schools
+                          .map(
+                            (School s) => DropdownMenuItem<String>(
+                              value: s.id,
+                              child: Text(s.name),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (loading || schools.isEmpty)
+                          ? null
+                          : (String? value) {
+                              setState(() {
+                                _selectedSchoolId = value;
+                                _selectedClassId =
+                                    null; // reset class when school changes
+                              });
+                            },
+                    );
+                  },
+            ),
+            if (_selectedRole == 'student') ...[
+              const SizedBox(height: 12),
+              if (_selectedSchoolId == null)
+                DropdownButtonFormField<String>(
+                  initialValue: null,
+                  decoration: InputDecoration(
+                    labelText: 'Kelas',
+                    filled: true,
+                    fillColor: const Color(0xFF6EC1E4),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                  hint: const Text('Pilih sekolah terlebih dahulu'),
+                  isExpanded: true,
+                  items: const <DropdownMenuItem<String>>[],
+                  onChanged: null,
+                )
+              else
+                StreamBuilder<List<SchoolClass>>(
+                  stream: _schoolService.watchClasses(
+                    schoolId: _selectedSchoolId,
+                  ),
+                  builder:
+                      (
+                        BuildContext context,
+                        AsyncSnapshot<List<SchoolClass>> snapshot,
+                      ) {
+                        final bool loading =
+                            snapshot.connectionState == ConnectionState.waiting;
+                        final List<SchoolClass> classes =
+                            snapshot.data ?? const <SchoolClass>[];
+                        final bool hasSelectedInList = classes.any(
+                          (SchoolClass c) => c.id == _selectedClassId,
+                        );
+                        final String? effectiveValue = hasSelectedInList
+                            ? _selectedClassId
+                            : null;
+                        return DropdownButtonFormField<String>(
+                          initialValue: effectiveValue,
+                          decoration: InputDecoration(
+                            labelText: 'Kelas',
+                            filled: true,
+                            fillColor: const Color(0xFF6EC1E4),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide.none,
+                            ),
+                          ),
+                          hint: const Text('Pilih kelas'),
+                          isExpanded: true,
+                          items: classes
+                              .map(
+                                (SchoolClass c) => DropdownMenuItem<String>(
+                                  value: c.id,
+                                  child: Text(c.name),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: (loading || classes.isEmpty)
+                              ? null
+                              : (String? value) {
+                                  setState(() {
+                                    _selectedClassId = value;
+                                  });
+                                },
+                        );
+                      },
+                ),
+            ],
             const SizedBox(height: 12),
             TextField(
               controller: _emailController,

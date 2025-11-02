@@ -1,11 +1,11 @@
+import 'package:aruna/features/home/speech_to_sign_language.dart';
 import 'package:flutter/material.dart';
 
 import '../../widgets/game_education_page.dart';
-import '../../widgets/speech_to_sign_language.dart';
-import 'speech_to_text_page.dart';
 import '../../widgets/text_visual_page.dart';
 import '../navigation/bottom_nav.dart';
 import '../navigation/header.dart';
+import 'speech_to_text_page.dart';
 
 class HomePage extends StatelessWidget {
   final String firstName;
